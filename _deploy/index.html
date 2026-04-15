@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fractal Clip Map — Bambi and the Forest</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap');
+
+  :root {
+    --bg:         #09090b;
+    --panel:      #0c0c0f;
+    --panel-2:    #111114;
+    --border:     #1f1f23;
+    --border-2:   #27272a;
+    --text:       #fafafa;
+    --muted:      #a1a1aa;
+    --muted-2:    #71717a;
+    --accent:     #f97316;
+    --accent-dim: #7c2d12;
+    --branch-a:   #10b981;
+    --branch-b:   #f59e0b;
+    --viewer:     #a78bfa;
+    --meta:       #38bdf8;
+    --interact:   #fbbf24;
+    --forest:     #86efac;
+    --radius:     10px;
+    --radius-sm:  6px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+
+  body {
+    padding: 3rem 1.5rem 5rem;
+    max-width: 1480px;
+    margin: 0 auto;
+  }
+
+  ::selection { background: var(--accent); color: var(--bg); }
+
+  /* ---------- header ---------- */
+
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-bottom: 2rem;
+    margin-bottom: 2.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted-2);
+  }
+
+  .eyebrow::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+
+  header .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  header .meta span { display: inline-flex; gap: 0.4rem; }
+  header .meta b {
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  /* ---------- section ---------- */
+
+  section { margin-bottom: 3rem; }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    gap: 1rem;
+  }
+
+  .section-header h2 {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .section-header .hint {
+    font-size: 0.75rem;
+    color: var(--muted-2);
+    text-align: right;
+  }
+
+  /* ---------- table ---------- */
+
+  .table-wrap {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--panel);
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    min-width: 1500px;
+  }
+
+  thead th {
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted-2);
+    padding: 0.85rem 1rem;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 120ms ease;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.015); }
+
+  tbody td {
+    padding: 1.2rem 1rem;
+    vertical-align: top;
+    color: var(--text);
+  }
+
+  td.clip-id {
+    white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    width: 1%;
+  }
+
+  td.clip-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    width: 1%;
+  }
+
+  td.clip-desc {
+    color: var(--muted);
+    line-height: 1.6;
+    width: 22%;
+    min-width: 240px;
+  }
+  td.clip-desc em { color: var(--text); font-style: italic; }
+
+  td.clip-ui {
+    width: 22%;
+    min-width: 260px;
+    border-left: 1px solid var(--border);
+  }
+
+  td.clip-script {
+    width: 34%;
+    min-width: 300px;
+    border-left: 1px solid var(--border);
+    background: rgba(255,255,255,0.008);
+  }
+
+  td.clip-cam { white-space: nowrap; width: 1%; }
+  td.clip-viewer { width: 1%; min-width: 140px; }
+
+  /* ---------- ui / overlay block ---------- */
+
+  .ui {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .ui-stage {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted-2);
+  }
+
+  .ui-notif {
+    background: linear-gradient(180deg, rgba(56,189,248,0.06), rgba(56,189,248,0.015));
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 12px;
+    padding: 0.7rem 0.85rem;
+    box-shadow: 0 0 0 1px rgba(56,189,248,0.04) inset;
+  }
+
+  .ui-notif.warm {
+    background: linear-gradient(180deg, rgba(251,191,36,0.06), rgba(251,191,36,0.015));
+    border-color: rgba(251,191,36,0.28);
+  }
+  .ui-notif.viewer-c {
+    background: linear-gradient(180deg, rgba(167,139,250,0.06), rgba(167,139,250,0.015));
+    border-color: rgba(167,139,250,0.28);
+  }
+
+  .ui-notif .notif-label {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--meta);
+    margin-bottom: 0.35rem;
+    font-weight: 500;
+  }
+  .ui-notif.warm .notif-label { color: var(--interact); }
+  .ui-notif.viewer-c .notif-label { color: var(--viewer); }
+
+  .ui-notif .notif-label::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.06);
+  }
+
+  .ui-notif .notif-body {
+    color: var(--text);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .ui-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.7rem;
+  }
+
+  .ui-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-2);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 0.72rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .ui-btn.primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .ui-btn.ghost {
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .ui-input {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px dashed var(--border-2);
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    color: var(--muted-2);
+    font-style: italic;
+  }
+
+  .ui-caption {
+    font-size: 0.78rem;
+    color: var(--muted);
+    padding: 0.45rem 0.65rem;
+    border-left: 2px solid var(--border-2);
+    font-style: italic;
+    line-height: 1.5;
+  }
+
+  .ui-none {
+    color: var(--muted-2);
+    font-style: italic;
+    font-size: 0.8rem;
+  }
+
+  /* ---------- script block ---------- */
+
+  .script {
+    font-family: 'Lora', Georgia, serif;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: #d4d4d8;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .script p { margin: 0; }
+
+  .script .direction {
+    font-style: italic;
+    color: var(--muted-2);
+    font-size: 0.78rem;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: -0.01em;
+  }
+
+  .script .speaker {
+    font-weight: 600;
+    color: var(--text);
+    font-style: normal;
+  }
+
+  .script .forest {
+    color: var(--forest);
+    font-weight: 500;
+    font-style: normal;
+  }
+
+  .script .interact {
+    border-left: 2px solid var(--interact);
+    padding: 0.5rem 0.75rem;
+    background: rgba(251, 191, 36, 0.05);
+    color: #fde68a;
+    font-style: italic;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+
+  .script .interact .label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--interact);
+    margin-bottom: 0.3rem;
+    font-weight: 500;
+  }
+
+  .script .none {
+    color: var(--muted-2);
+    font-style: italic;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82rem;
+  }
+
+  /* ---------- badges ---------- */
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-2);
+    background: var(--panel-2);
+    color: var(--muted);
+    white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.02em;
+  }
+
+  .badge.meta    { border-color: rgba(56, 189, 248, 0.35); color: var(--meta); }
+  .badge.fire    { border-color: rgba(249, 115, 22, 0.35); color: var(--accent); }
+  .badge.branch-a{ border-color: rgba(16, 185, 129, 0.35); color: var(--branch-a); }
+  .badge.branch-b{ border-color: rgba(245, 158, 11, 0.35); color: var(--branch-b); }
+  .badge.viewer  { border-color: rgba(167, 139, 250, 0.35); color: var(--viewer); }
+
+  .badge-dot::before {
+    content: '';
+    width: 5px; height: 5px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  .cam-badges {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  /* ---------- flow diagram ---------- */
+
+  .flow {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    padding: 2.5rem 1.5rem;
+  }
+
+  .flow-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .node {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-2);
+    background: var(--panel-2);
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .node .idx {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted-2);
+  }
+
+  .node.meta   { border-color: rgba(56, 189, 248, 0.4); }
+  .node.fire   { border-color: rgba(249, 115, 22, 0.4); }
+  .node.choice {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+  }
+  .node.pause {
+    background: transparent;
+    border-style: dashed;
+    border-color: rgba(167, 139, 250, 0.4);
+    color: var(--viewer);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .node.branch-a { border-color: rgba(16, 185, 129, 0.4); }
+  .node.branch-b { border-color: rgba(245, 158, 11, 0.4); }
+  .node.converge {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted-2);
+    background: transparent;
+    border-color: var(--border-2);
+  }
+
+  .flow-branches {
+    display: flex;
+    gap: 2rem;
+  }
+
+  .flow-caret {
+    color: var(--border-2);
+    font-size: 0.9rem;
+    line-height: 1;
+    user-select: none;
+  }
+
+  /* ---------- notes ---------- */
+
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .note {
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  .note b {
+    display: block;
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.8rem;
+    margin-bottom: 0.25rem;
+    letter-spacing: -0.005em;
+  }
+
+  /* ---------- tabs ---------- */
+
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    padding: 0.85rem 1.2rem;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    white-space: nowrap;
+    transition: color 140ms ease, border-color 140ms ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    letter-spacing: -0.005em;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+  .tab-btn .kbd {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted-2);
+    border: 1px solid var(--border-2);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ---------- mermaid / mike-s ---------- */
+
+  .mermaid-wrap {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    padding: 2.25rem 1.25rem;
+    overflow-x: auto;
+    display: flex;
+    justify-content: center;
+  }
+  .mermaid-wrap .mermaid {
+    font-family: 'Inter', sans-serif !important;
+    min-width: 320px;
+  }
+
+  .ms-intro {
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--panel);
+    margin-bottom: 1.5rem;
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+  .ms-intro strong { color: var(--text); font-weight: 600; }
+  .ms-intro p { margin-bottom: 0.6rem; }
+  .ms-intro p:last-child { margin-bottom: 0; }
+  .ms-intro ol { padding-left: 1.25rem; margin: 0.35rem 0 0.3rem; }
+  .ms-intro li { padding: 0.2rem 0; color: var(--muted); }
+  .ms-intro li strong { display: inline; }
+
+  .ms-callout {
+    margin-top: 0.9rem;
+    padding: 0.7rem 0.9rem;
+    border-left: 2px solid var(--accent);
+    background: rgba(249, 115, 22, 0.06);
+    font-size: 0.85rem;
+    color: #fed7aa;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+
+  .ms-table-wrap {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--panel);
+  }
+
+  .ms-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+  .ms-table thead th {
+    text-align: left;
+    font-size: 0.66rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted-2);
+    padding: 0.8rem 1rem;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .ms-table tbody td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    vertical-align: top;
+  }
+  .ms-table tbody tr:last-child td { border-bottom: none; }
+  .ms-table tbody td:first-child {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  .ms-table code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    padding: 0.1rem 0.4rem;
+    background: var(--panel-2);
+    border: 1px solid var(--border-2);
+    border-radius: 4px;
+    color: var(--text);
+  }
+
+  /* ---------- responsive ---------- */
+
+  @media (max-width: 900px) {
+    body {
+      padding: 1.75rem 1rem 3rem;
+      max-width: 100%;
+    }
+
+    header {
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    header h1 { font-size: 1.6rem; }
+    header .meta {
+      gap: 0.4rem 1.1rem;
+      font-size: 0.78rem;
+    }
+
+    section { margin-bottom: 2.25rem; }
+
+    .section-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.4rem;
+      margin-bottom: 0.85rem;
+    }
+    .section-header .hint {
+      text-align: left;
+      line-height: 1.5;
+    }
+
+    /* Unwind the table into stacked cards */
+    .table-wrap {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      overflow: visible;
+    }
+    .table-scroll { overflow: visible; }
+
+    table,
+    thead,
+    tbody,
+    tr,
+    td {
+      display: block;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+
+    thead { display: none; }
+
+    table { min-width: 0; }
+
+    tbody tr {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.1rem 0.2rem;
+      margin-bottom: 1rem;
+    }
+    tbody tr:hover { background: var(--panel); }
+    tbody tr:last-child { margin-bottom: 0; }
+
+    tbody td {
+      padding: 0.9rem 0;
+      border-bottom: 1px solid var(--border);
+      border-left: none !important;
+      background: transparent !important;
+      vertical-align: top;
+    }
+
+    tbody td::before {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted-2);
+      margin-bottom: 0.55rem;
+      font-weight: 500;
+    }
+
+    /* Column labels via nth-child (source order) */
+    tbody td:nth-child(3)::before { content: "What I Shoot"; }
+    tbody td:nth-child(4)::before { content: "UI / Overlay"; }
+    tbody td:nth-child(5)::before { content: "Script / Audio"; }
+    tbody td:nth-child(6)::before { content: "Cameras"; }
+    tbody td:nth-child(7)::before { content: "Viewer"; }
+
+    /* Header row: badge + title inline at top, no label */
+    td.clip-id {
+      display: inline-block;
+      width: auto !important;
+      padding: 0 0 0.5rem;
+      border-bottom: none;
+      margin-right: 0.6rem;
+    }
+    td.clip-id::before { content: none; display: none; }
+
+    td.clip-title {
+      display: block;
+      width: 100% !important;
+      padding: 0 0 0.9rem;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      border-bottom: 1px solid var(--border);
+    }
+    td.clip-title::before { content: none; display: none; }
+
+    td.clip-desc,
+    td.clip-ui,
+    td.clip-script {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+
+    /* Kill last border so we don't stack two dividers */
+    tbody tr td:last-child { border-bottom: none; }
+
+    .script { font-size: 0.88rem; }
+    .script .direction { font-size: 0.74rem; }
+    .ui { font-size: 0.85rem; }
+    .ui-notif { padding: 0.75rem 0.85rem; }
+    .ui-notif .notif-body { font-size: 0.85rem; }
+
+    .cam-badges { flex-direction: row; flex-wrap: wrap; }
+
+    .flow { padding: 1.75rem 0.85rem; }
+    .flow-stack { gap: 0.5rem; }
+    .node {
+      font-size: 0.74rem;
+      padding: 0.5rem 0.85rem;
+    }
+    .node.choice, .node.pause { font-size: 0.64rem; }
+    .flow-branches { gap: 1rem; }
+    .flow-caret { font-size: 0.8rem; }
+
+    .notes { grid-template-columns: 1fr; gap: 0.6rem; }
+    .note { padding: 0.85rem 1rem; }
+
+    .tabs { margin-bottom: 1.75rem; }
+    .tab-btn { padding: 0.75rem 0.95rem; font-size: 0.8rem; }
+    .tab-btn .kbd { display: none; }
+    .mermaid-wrap { padding: 1.4rem 0.6rem; }
+    .ms-intro { padding: 1rem 1.1rem; font-size: 0.88rem; }
+    .ms-table thead th { padding: 0.65rem 0.7rem; font-size: 0.6rem; }
+    .ms-table tbody td { padding: 0.75rem 0.7rem; font-size: 0.82rem; }
+  }
+
+  @media (max-width: 420px) {
+    body { padding: 1.25rem 0.85rem 2.5rem; }
+    header h1 { font-size: 1.4rem; }
+    tbody tr { padding: 0.95rem 0.95rem 0.2rem; }
+    td.clip-title { font-size: 1.3rem; }
+    .flow-branches { flex-direction: column; gap: 0.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Fractal Clip Map · Odyssey Works</div>
+  <h1>Bambi and the Forest</h1>
+  <div class="meta">
+    <span><b>For</b> Mike S · demo build</span>
+    <span><b>Clips</b> 8 (branch at 2 · meta bookends)</span>
+    <span><b>Script</b> Jess</span>
+    <span><b>Cameras</b> Phone tripod + Meta Ray-Bans POV</span>
+    <span><b>Date</b> 2026-04-14</span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab-btn active" data-tab="mike-m" role="tab">
+    <span>Mike M</span><span class="kbd">full</span>
+  </button>
+  <button class="tab-btn" data-tab="mike-s" role="tab">
+    <span>Mike S</span><span class="kbd">build</span>
+  </button>
+</nav>
+
+<div class="panel active" id="mike-m" role="tabpanel">
+
+<section>
+  <div class="section-header">
+    <h2>Clip Breakdown</h2>
+    <div class="hint">Footage + phone UI overlays + audio (1:1 with Jess's script). The viewer <em>is</em> me — they tap through the notifications.</div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Clip</th>
+          <th>Title</th>
+          <th>What I Shoot</th>
+          <th>UI / Overlay</th>
+          <th>Script / Audio</th>
+          <th>Cameras</th>
+          <th>Viewer</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- CLIP 0 -->
+        <tr>
+          <td class="clip-id"><span class="badge meta badge-dot">Clip 0</span></td>
+          <td class="clip-title">Pretext</td>
+          <td class="clip-desc">
+            <em>Two shots, one clip.</em><br><br>
+            <b style="color:var(--text);font-weight:500;">0A · Wide.</b> I walk into frame down a park path, already looking at my phone. Ambient: park sounds, kids in the background, a bit of distant music.
+            <br><br>
+            <b style="color:var(--text);font-weight:500;">0B · POV.</b> Same path, first-person. Walking for a beat. I look down at my phone &mdash; <em>the notification drops in over this shot.</em>
+          </td>
+          <td class="clip-ui">
+            <div class="ui">
+              <div class="ui-stage">Demo opens · full-screen video</div>
+              <div class="ui-notif">
+                <div class="notif-label">Begin</div>
+                <div class="notif-body">Begin button &rarr; full-page video starts. Sound of the park fades in.</div>
+                <div class="ui-buttons"><span class="ui-btn primary">Begin</span></div>
+              </div>
+              <div class="ui-stage">Over POV walk</div>
+              <div class="ui-notif">
+                <div class="notif-label">Nature Experience · Notification</div>
+                <div class="notif-body">You are in a forest. Would you like to experience a new chapter in the Bambi story?</div>
+                <div class="ui-buttons">
+                  <span class="ui-btn primary">Accept</span>
+                  <span class="ui-btn ghost">Ignore</span>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="clip-script">
+            <div class="script">
+              <p class="direction">[Ambient only — park sounds, kids in background, faint distant music. No score, no narration.]</p>
+              <p class="none">— the meta layer · no story audio yet</p>
+            </div>
+          </td>
+          <td class="clip-cam">
+            <div class="cam-badges"><span class="badge">Tripod · wide (0A)</span><span class="badge">Ray-Bans POV (0B)</span></div>
+          </td>
+          <td class="clip-viewer"><span class="badge viewer badge-dot">Tap Accept</span></td>
+        </tr>
+
+        <!-- CLIP 1 -->
+        <tr>
+          <td class="clip-id"><span class="badge fire badge-dot">Clip 1</span></td>
+          <td class="clip-title">The Fire</td>
+          <td class="clip-desc">
+            POV walking, then stopping as the fire aftermath soundscape kicks in. Slow down, look. The world dims around me. Hold on stillness as the Forest voice drops in, then the choice UI appears.
+          </td>
+          <td class="clip-ui">
+            <div class="ui">
+              <div class="ui-stage">Over POV · end of clip</div>
+              <div class="ui-notif warm">
+                <div class="notif-label">Interaction 1 · Choice</div>
+                <div class="notif-body">Do you stay with Bambi in the forest, or follow the others?</div>
+                <div class="ui-buttons">
+                  <span class="ui-btn primary">Stay with Bambi</span>
+                  <span class="ui-btn">Follow the others</span>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="clip-script">
+            <div class="script">
+              <p class="direction">[Soundscape begins — soft wind, distant birds, faint crackle fading into memory]</p>
+              <p><span class="speaker">Thumper</span> <em>(gentle, but insistent):</em> "C'mon, Bambi&hellip; we gotta go now. We've stayed a long time&hellip; but the forest&hellip; it's not comin' back."</p>
+              <p><span class="speaker">Feline</span> <em>(soft, tender, steady):</em> "Bambi&hellip; the little ones need food. There isn't enough here anymore. We have to find somewhere new."</p>
+              <p><span class="speaker">Owl</span> <em>(slow, knowing):</em> "Mm&hellip; the forest sleeps, young prince. And sometimes&hellip; when it sleeps&hellip; we must wander on. But mind you&mdash;nothing is ever truly lost. It only&hellip; changes."</p>
+              <p><span class="speaker forest">Forest</span> <em>(whispered):</em> <span class="forest">And so&hellip; they went.</span></p>
+              <div class="interact">
+                <span class="label">Interaction 1</span>
+                Do you stay with Bambi in the forest or follow the others?
+              </div>
+            </div>
+          </td>
+          <td class="clip-cam">
+            <div class="cam-badges"><span class="badge">Tripod · wide</span><span class="badge">Ray-Bans POV</span></div>
+          </td>
+          <td class="clip-viewer">&mdash;</td>
+        </tr>
+
+        <!-- CLIP 2A -->
+        <tr>
+          <td class="clip-id"><span class="badge branch-a badge-dot">Clip 2A</span></td>
+          <td class="clip-title">Stay</td>
+          <td class="clip-desc">
+            Looking around, then committing. Walking deeper into the wooded area, slow and deliberate. Camera steadies as I commit to the path.
+          </td>
+          <td class="clip-ui">
+            <div class="ui">
+              <div class="ui-stage">Triggered by "Stay with Bambi"</div>
+              <div class="ui-caption">Full-screen video, no overlay. The world opens up and the Forest voice takes over. Notification UI stays hidden until Clip 3.</div>
+            </div>
+          </td>
+          <td class="clip-script">
+            <div class="script">
+              <p><span class="speaker forest">Forest</span> <em>(continuing):</em> <span class="forest">Thumper&hellip;Feline&hellip;One by one, they followed the path away. And at last, so did Bambi. Or so they thought.</span></p>
+              <p class="direction">[Footsteps returning softly over time — spaced out, cyclical]</p>
+              <p><span class="forest">But he came back. Again&hellip;and again. At first, he did not come far. He would stand very still right at my edge. Looking. Listening. Not quite understanding.</span></p>
+            </div>
+          </td>
+          <td class="clip-cam">
+            <div class="cam-badges"><span class="badge">Tripod · wide</span><span class="badge">Ray-Bans POV</span></div>
+          </td>
+          <td class="clip-viewer">Choice: stay with Bambi</td>
+        </tr>
+
+        <!-- CLIP 2B -->
+        <tr>
+          <td class="clip-id"><span class="badge branch-b badge-dot">Clip 2B</span></td>
+          <td class="clip-title">Go</td>
+          <td class="clip-desc">
+            Turning away from the trees, pausing, turning back. The script brings them back regardless. Dialogue plays over the turn-away; Forest narration begins on the turn-back, converging with 2A.
+          </td>
+          <td class="clip-ui">
+            <div class="ui">
+              <div class="ui-stage">Triggered by "Follow the others"</div>
+              <div class="ui-notif warm">
+                <div class="notif-label">Exit or Turn Around</div>
+                <div class="notif-body">You may exit the living layer and move on with your life &mdash; or turn around to learn the ways of the Forest.</div>
+                <div class="ui-buttons">
+                  <span class="ui-btn ghost">Exit</span>
+                  <span class="ui-btn primary">Turn around</span>
+                </div>
+              </div>
+              <div class="ui-caption">On "Turn around," overlay fades and the clip converges with 2A's Forest voice.</div>
+            </div>
+          </td>
+          <td class="clip-script">
+            <div class="script">
+              <p><span class="speaker">Thumper:</span> "D'ya think he'll come with us Feline? He looks awful sad still."</p>
+              <p><span class="speaker">Feline:</span> "Give him some time. He's lost a lot, that Bambi. And Owl will stay close, keeping an eye on him."</p>
+              <p class="direction">[Soundscape changes with the sounds of the forest fading away even more]</p>
+              <div class="interact">
+                <span class="label">Viewer prompt</span>
+                You may choose to exit the living layer at this point and move on with your life, but if you would like to learn the ways of the Forest and find out what Bambi got up to after everyone left, you could always turn around.
+              </div>
+              <p><span class="speaker forest">Forest</span> <em>(continuing):</em> <span class="forest">Thumper&hellip;Feline&hellip;One by one, they followed the path away. And at last, so did Bambi. Or so they thought.</span></p>
+              <p class="direction">[Footsteps returning softly — converges with 2A]</p>
+            </div>
+          </td>
+          <td class="clip-cam">
+            <div class="cam-badges"><span class="badge">Tripod · wide</span><span class="badge">Ray-Bans POV</span></div>
+          </td>
+          <td class="clip-viewer">Choice: follow the others</td>
+        </tr>
+
+        <!-- CLIP 3 -->
+        <tr>
+          <td class="clip-id"><span class="badge badge-dot" style="color:var(--text);">Clip 3</span></td>
+          <td class="clip-title">The Grounding</td>
+          <td class="clip-desc">
+            Shoes off &rarr; bare feet on soil &rarr; scanning the ground &rarr; finding a blade of grass or new growth &rarr; slow tilt from ground to horizon. Held frame or slow fade &mdash; long pause so the viewer can act.
+          </td>
+          <td class="clip-ui">
+            <div class="ui">
+              <div class="ui-stage">Over POV · prompt card</div>
+              <div class="ui-notif viewer-c">
+                <div class="notif-label">Interaction 2 · Ground</div>
+                <div class="notif-body">Stop. Look around and listen. Take off your shoes. Feel the soil beneath your feet.</div>
+                <div class="ui-buttons"><span class="ui-btn primary">Continue</span></div>
+              </div>
+              <div class="ui-stage">Later · green prompt</div>
+              <div class="ui-notif viewer-c">
+                <div class="notif-label">Look closely</div>
+                <div class="notif-body">Do you see any green around you now? How long do you think it has been there?</div>
+                <div class="ui-buttons"><span class="ui-btn primary">Continue</span></div>
+              </div>
+            </div>
+          </td>
+          <td class="clip-script">
+            <div class="script">
+              <div class="interact">
+                <span class="label">Interaction 2</span>
+                Stop. Look around and listen. You see these trees, this grass, these flowers. Everyday. They surround you, a perpetual background. But you don't truly understand its ways. When did we forget that we are nature too? Take off your shoes, feel the soil beneath your feet.
+              </div>
+              <p><span class="forest">His eyes would wander across my blackened limbs, my quiet ground. And though he did not speak it, I felt his question.</span></p>
+              <p><em>What happened&hellip;? Are you gone?</em></p>
+              <p><span class="forest">I did not answer. I was resting. I too need rest. It's no easy job to being home to every living being. Everywhere. All at once.</span></p>
+              <p><span class="forest">Then one day&mdash;</span></p>
+              <p class="direction">[A subtle shift in sound — a drop of water, a faint new tone]</p>
+              <p><span class="forest">&mdash;just as he turned to go&hellip;He saw it. A tiny thing. So small it might have been missed. A blade of green.</span></p>
+              <div class="interact">
+                <span class="label">Viewer prompt</span>
+                Do you see any green around you now? Look closely&hellip;How long do you think it has been there? Can you imagine what the very first blade in this patch of Earth looked like?
+              </div>
+              <p class="direction">[Return to forest voice]</p>
+              <p><span class="forest">He stepped nearer. Very gently. And in that moment something in him grew quiet. Life was still here. No. Life had never left.</span></p>
+              <p><span class="forest">After that day, Bambi returned with a renewed spirit. The confusion was still there. And so was the grief. But now&hellip;he also had hope. And faith.</span></p>
+              <p><span class="forest">He wandered farther into me. Slowly. Growing bolder and braver each day. And he began to notice&hellip; Where his hooves pressed&hellip;the ground softened. And then the rain would gather and little pools would form. And days later, what was once ashen, would start to glisten with green.</span></p>
+            </div>
+          </td>
+          <td class="clip-cam">
+            <div class="cam-badges"><span class="badge">Ray-Bans POV</span></div>
+          </td>
+          <td class="clip-viewer"><span class="badge viewer badge-dot">Take off shoes</span></td>
+        </tr>
+
+        <!-- CLIP 4 -->
+        <tr>
+          <td class="clip-id"><span class="badge badge-dot" style="color:var(--text);">Clip 4</span></td>
+          <td class="clip-title">The Tree</td>
+          <td class="clip-desc">
+            Approaching a textured tree &rarr; hand reaching out, fingers on bark &rarr; bark detail &rarr; looking up the trunk into branches. Held frame for viewer photo.
+          </td>
+          <td class="clip-ui">
+            <div class="ui">
+              <div class="ui-stage">Over POV · prompt card</div>
+              <div class="ui-notif viewer-c">
+                <div class="notif-label">Interaction 3 · Tree</div>
+                <div class="notif-body">Find the nearest tree. Run your fingers over its surface. What is it telling you?</div>
+                <div class="ui-buttons">
+                  <span class="ui-btn primary">Capture</span>
+                  <span class="ui-btn">Continue</span>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="clip-script">
+            <div class="script">
+              <div class="interact">
+                <span class="label">Interaction 3</span>
+                Find the nearest tree and run your fingers over its rough and scaly surface. Make a connection with the tree. What is it telling you? Take a picture of this tree that captures its essence.
+              </div>
+              <p><span class="forest">Bambi began to understand. That like Thumper and Feline and all of his friends, that I too was alive. That I am not a stagnant background or even playground. That I live, I breathe. And then when I'm hurt, everyone around me is harmed. That no matter what it looks like on the surface, I am the one who stays.</span></p>
+            </div>
+          </td>
+          <td class="clip-cam">
+            <div class="cam-badges"><span class="badge">Ray-Bans POV</span></div>
+          </td>
+          <td class="clip-viewer"><span class="badge viewer badge-dot">Photograph tree</span></td>
+        </tr>
+
+        <!-- CLIP 5 -->
+        <tr>
+          <td class="clip-id"><span class="badge badge-dot" style="color:var(--text);">Clip 5</span></td>
+          <td class="clip-title">The Return</td>
+          <td class="clip-desc">
+            Wide: the landscape I've walked through, now behind. Settling into a spot, hands at rest. Soundscape fills back in &mdash; insects, birds, distant laughter.
+          </td>
+          <td class="clip-ui">
+            <div class="ui">
+              <div class="ui-stage">After Thumper's aphorism</div>
+              <div class="ui-notif viewer-c">
+                <div class="notif-label">Closing · Aphorism</div>
+                <div class="notif-body">Thumper loves his aphorisms. Do you have one to share with his little bunnies?</div>
+                <div class="ui-input">Type your aphorism&hellip;</div>
+                <div class="ui-buttons"><span class="ui-btn primary">Submit to the gallery</span></div>
+              </div>
+            </div>
+          </td>
+          <td class="clip-script">
+            <div class="script">
+              <p class="direction">[Soundscape begins to fill slowly — insects, distant birds returning]</p>
+              <p><span class="forest">And so as time passed, the grasses returned. Then flowers, delicate&hellip;bright&hellip;awakening from seeds that had slept long before he was born. Waiting for light. And as I returned, so did they.</span></p>
+              <p><span class="forest">A rustle. A flutter. A careful step.</span></p>
+              <p class="direction">[Sound of distant laughter — young animals, subtle]</p>
+              <p><span class="forest">And Bambi stood among it. No longer searching for what was&hellip;But a part of what was becoming. Not the one who saved the forest. But the one who stayed long enough to get to know it.</span></p>
+              <p class="direction">[Final sound: Thumper in the distance, older now, speaking to a young one]</p>
+              <p><span class="speaker">Thumper</span> <em>(soft chuckle):</em> "If you can't say somethin' nice&hellip; don't say nothin' at all&hellip; heh&hellip; and&hellip; I guess&hellip; if somethin' looks all gone&hellip;maybe it ain't."</p>
+              <div class="interact">
+                <span class="label">Closing prompt</span>
+                Thumper loves his aphorisms &mdash; do you have one you can give him that he can share with his own little bunnies? <em>(collected and shared in an in-community forum / living gallery)</em>
+              </div>
+            </div>
+          </td>
+          <td class="clip-cam">
+            <div class="cam-badges"><span class="badge">Tripod · wide</span><span class="badge">Ray-Bans POV</span></div>
+          </td>
+          <td class="clip-viewer"><span class="badge viewer badge-dot">Submit aphorism</span></td>
+        </tr>
+
+        <!-- CLIP 6 -->
+        <tr>
+          <td class="clip-id"><span class="badge meta badge-dot">Clip 6</span></td>
+          <td class="clip-title">Posttext</td>
+          <td class="clip-desc">
+            Wide meta shot. I'm standing in the space, phone lowered, <em>no longer staring at the screen</em> &mdash; looking all around me. The fractal has landed. Bookend to Clip 0: started looking at the phone, ended looking at the world. Hold long.
+          </td>
+          <td class="clip-ui">
+            <div class="ui">
+              <div class="ui-stage">Overlay dissolves</div>
+              <div class="ui-caption">All UI fades away. For the last time, the screen is just the world. Video lets the wide hold, then cuts to black.</div>
+            </div>
+          </td>
+          <td class="clip-script">
+            <div class="script"><p class="none">— post-story · ambient park returns · the meta layer after the script ends</p></div>
+          </td>
+          <td class="clip-cam">
+            <div class="cam-badges"><span class="badge">Tripod · wide</span></div>
+          </td>
+          <td class="clip-viewer">&mdash;</td>
+        </tr>
+
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="section-header">
+    <h2>Flow</h2>
+    <div class="hint">Pretext → fire → branch → converge → held pauses</div>
+  </div>
+
+  <div class="flow">
+    <div class="flow-stack">
+      <div class="node meta"><span class="idx">00</span> Pretext · on the phone</div>
+      <div class="flow-caret">▼</div>
+      <div class="node fire"><span class="idx">01</span> The Fire</div>
+      <div class="flow-caret">▼</div>
+      <div class="node choice">Choice Point</div>
+      <div class="flow-caret">▼</div>
+      <div class="flow-branches">
+        <div class="node branch-a"><span class="idx">02A</span> Stay</div>
+        <div class="node branch-b"><span class="idx">02B</span> Go</div>
+      </div>
+      <div class="flow-caret">▼</div>
+      <div class="node converge">Converge</div>
+      <div class="flow-caret">▼</div>
+      <div class="node"><span class="idx">03</span> The Grounding</div>
+      <div class="flow-caret">▼</div>
+      <div class="node pause">Pause · viewer acts</div>
+      <div class="flow-caret">▼</div>
+      <div class="node"><span class="idx">04</span> The Tree</div>
+      <div class="flow-caret">▼</div>
+      <div class="node pause">Pause · viewer acts</div>
+      <div class="flow-caret">▼</div>
+      <div class="node"><span class="idx">05</span> The Return</div>
+      <div class="flow-caret">▼</div>
+      <div class="node pause">Input · gallery submission</div>
+      <div class="flow-caret">▼</div>
+      <div class="node meta"><span class="idx">06</span> Posttext · looking around</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="section-header">
+    <h2>Shooting Notes</h2>
+    <div class="hint">Two-camera rig · tripod + Ray-Bans, shot simultaneously</div>
+  </div>
+
+  <div class="notes">
+    <div class="note"><b>Light</b>Golden hour sells regeneration. Evening is ideal.</div>
+    <div class="note"><b>Branch economy</b>Shoot 2A and 2B at the same location, just different directions.</div>
+    <div class="note"><b>Clip 0 + 1 on tripod</b>These are the only clips where I'm on camera. Prop the phone on something stable, walk in, pick it up for Clip 0.</div>
+    <div class="note"><b>Dual capture</b>Every take records twice: phone tripod (wide) + Ray-Bans (POV). Mike chooses in edit.</div>
+    <div class="note"><b>Hold endings</b>3&ndash;4 seconds longer than feels natural. Mike needs room for interaction pauses.</div>
+    <div class="note"><b>Inside is looking</b>Clips are mostly me looking around in a space while imaginary audio plays. Let the eye do the work.</div>
+    <div class="note"><b>B-roll</b>Charred/regenerating ground, water, wind in grass, insects. Mike layers under transitions.</div>
+  </div>
+</section>
+
+</div><!-- /mike-m -->
+
+<div class="panel" id="mike-s" role="tabpanel">
+
+  <section>
+    <div class="section-header">
+      <h2>For Mike S · Build Scope</h2>
+      <div class="hint">Scope-minimized. No content — just structure.</div>
+    </div>
+
+    <div class="ms-intro">
+      <p><strong>What the app has to do:</strong></p>
+      <ol>
+        <li><strong>Play video clips in order.</strong> All audio (narration, dialogue, soundscape) is baked into each clip file. The app never controls voiceover or audio mixing.</li>
+        <li><strong>Show a UI overlay at 3 moments</strong> (notification + 2 choices) and wait for a tap.</li>
+        <li><strong>Show 2 "Continue" prompts</strong> mid-flow (grounding, tree) — simple tap-to-advance cards.</li>
+        <li><strong>Collect one text input</strong> at the end (the aphorism) and submit to a gallery.</li>
+      </ol>
+      <div class="ms-callout">
+        Seven video files + a handful of overlay cards + one text field. That's the whole build.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-header">
+      <h2>Flow</h2>
+      <div class="hint">Rectangles = video clips · Hexagons = UI overlays · Stadiums = start/end</div>
+    </div>
+
+    <div class="mermaid-wrap">
+      <pre class="mermaid">
+flowchart TD
+    Start(["Begin"]) --&gt; C0["Clip 0 — Pretext"]
+    C0 --&gt; Notif{{"Notification: Accept or Ignore"}}
+    Notif --&gt;|Ignore| ExitEarly(["Exit"])
+    Notif --&gt;|Accept| C1["Clip 1 — Fire"]
+
+    C1 --&gt; Choice1{{"Interaction 1: Stay or Go"}}
+    Choice1 --&gt;|Stay| C2A["Clip 2A — Stay"]
+    Choice1 --&gt;|Go| C2B["Clip 2B — Go"]
+
+    C2B --&gt; Choice2{{"Exit or Turn around"}}
+    Choice2 --&gt;|Exit| ExitMid(["Exit"])
+    Choice2 --&gt;|Turn around| C2A
+
+    C2A --&gt; C3["Clip 3 — Grounding"]
+    C3 --&gt; Cont1{{"Continue"}}
+    Cont1 --&gt; C4["Clip 4 — Tree"]
+    C4 --&gt; Cont2{{"Continue"}}
+    Cont2 --&gt; C5["Clip 5 — Return"]
+    C5 --&gt; Input[/"Aphorism text input"/]
+    Input --&gt; C6["Clip 6 — Posttext"]
+    C6 --&gt; EndNode(["Fin"])
+
+    classDef clip fill:#111114,stroke:#f97316,stroke-width:1.5px,color:#fafafa;
+    classDef ui fill:#0c0c0f,stroke:#38bdf8,stroke-width:1.5px,color:#fafafa;
+    classDef terminal fill:#0c0c0f,stroke:#52525b,color:#a1a1aa;
+    class C0,C1,C2A,C2B,C3,C4,C5,C6 clip;
+    class Notif,Choice1,Choice2,Cont1,Cont2,Input ui;
+    class Start,EndNode,ExitEarly,ExitMid terminal;
+      </pre>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-header">
+      <h2>Asset List</h2>
+      <div class="hint">7 video files, audio baked in</div>
+    </div>
+    <div class="ms-table-wrap">
+      <table class="ms-table">
+        <thead>
+          <tr><th>ID</th><th>File</th><th>Plays after</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>C0</td><td><code>clip-0-pretext</code></td><td>Begin</td></tr>
+          <tr><td>C1</td><td><code>clip-1-fire</code></td><td>Notification → Accept</td></tr>
+          <tr><td>C2A</td><td><code>clip-2a-stay</code></td><td>Choice 1 → Stay <em>or</em> Choice 2 → Turn around</td></tr>
+          <tr><td>C2B</td><td><code>clip-2b-go</code></td><td>Choice 1 → Go</td></tr>
+          <tr><td>C3</td><td><code>clip-3-grounding</code></td><td>C2A ends</td></tr>
+          <tr><td>C4</td><td><code>clip-4-tree</code></td><td>Continue 1</td></tr>
+          <tr><td>C5</td><td><code>clip-5-return</code></td><td>Continue 2</td></tr>
+          <tr><td>C6</td><td><code>clip-6-posttext</code></td><td>Aphorism submit</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-header">
+      <h2>UI Elements</h2>
+      <div class="hint">6 overlay states · 1 text input</div>
+    </div>
+    <div class="ms-table-wrap">
+      <table class="ms-table">
+        <thead>
+          <tr><th>Trigger</th><th>Element</th><th>Buttons / Input</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>During C0 (POV)</td><td>Notification card</td><td><code>Accept</code> · <code>Ignore</code></td></tr>
+          <tr><td>End of C1</td><td>Choice card</td><td><code>Stay with Bambi</code> · <code>Follow the others</code></td></tr>
+          <tr><td>During C2B</td><td>Choice card</td><td><code>Exit</code> · <code>Turn around</code></td></tr>
+          <tr><td>During C3 (×2)</td><td>Prompt card</td><td><code>Continue</code></td></tr>
+          <tr><td>During C4</td><td>Prompt card</td><td><code>Capture</code> · <code>Continue</code></td></tr>
+          <tr><td>End of C5</td><td>Aphorism input</td><td>text field + <code>Submit to the gallery</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div><!-- /mike-s -->
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      background: '#0c0c0f',
+      primaryColor: '#111114',
+      primaryTextColor: '#fafafa',
+      primaryBorderColor: '#27272a',
+      lineColor: '#52525b',
+      secondaryColor: '#111114',
+      tertiaryColor: '#0c0c0f',
+      fontFamily: 'Inter, sans-serif',
+      fontSize: '14px',
+    },
+    flowchart: { curve: 'basis', padding: 18, nodeSpacing: 40, rankSpacing: 45 }
+  });
+</script>
+<script>
+  (function () {
+    const tabs = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.panel');
+    const setTab = (name) => {
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+      panels.forEach(p => p.classList.toggle('active', p.id === name));
+      try { history.replaceState(null, '', '#' + name); } catch (e) {}
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    tabs.forEach(tab => tab.addEventListener('click', () => setTab(tab.dataset.tab)));
+    const initial = (location.hash || '').replace('#', '');
+    if (initial === 'mike-s' || initial === 'mike-m') setTab(initial);
+  })();
+</script>
+
+</body>
+</html>
